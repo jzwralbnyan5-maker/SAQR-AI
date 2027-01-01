@@ -112,6 +112,11 @@ export default function Home() {
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'حدث خطأ غير معروف.';
+      if (/disposed|device lost|device was lost|gpu device/i.test(reason)) {
+        engineRef.current = null;
+        setModelStatus('error');
+        setModelProgress('انقطع محرك WebGPU أثناء المحادثة. أعد تجهيز صقر محلياً ثم حاول مرة أخرى. لن تحتاج إلى مفتاح API.');
+      }
       setMessages((old) => old.map((m, i) => i === old.length - 1 ? { ...m, content: 'تعذر إكمال الرد: ' + reason } : m));
     } finally { setChatBusy(false); }
   }
@@ -152,7 +157,7 @@ export default function Home() {
       <div className="panelhead"><h3>محادثة صقر الذكية</h3><span>{modelStatus === 'ready' ? 'يعمل محلياً' : 'يتطلب تجهيز النموذج'}</span></div>
       <div className="model-setup">
         <div><strong>{modelStatus === 'ready' ? 'صقر جاهز للمحادثة' : 'تشغيل نموذج الذكاء الاصطناعي على جهازك'}</strong><p className="hint">تنزيل أولي للنموذج (قد يكون حجمه مئات الميجابايت). لا يحتاج مفتاح API أو اشتراكاً مدفوعاً، وتتم المعالجة داخل المتصفح.</p></div>
-        {modelStatus !== 'ready' && <button onClick={loadModel} disabled={modelStatus === 'loading'}>{modelStatus === 'loading' ? 'جارٍ التجهيز...' : 'تجهيز صقر محلياً'}</button>}
+        {modelStatus !== 'ready' && <button onClick={loadModel} disabled={modelStatus === 'loading'}>{modelStatus === 'loading' ? 'جارٍ التجهيز...' : modelStatus === 'error' ? 'إعادة تجهيز صقر محلياً' : 'تجهيز صقر محلياً'}</button>}
       </div>
       {modelProgress && <p className="model-progress" role="status">{modelProgress}</p>}
       {webGpu === false && <p className="warning">المتصفح الحالي لا يدعم WebGPU حسب فحص المتصفح؛ لن تعمل المحادثة المحلية هنا.</p>}
