@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 type Task = { id: string; text: string; done: boolean };
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
-type Generator = ((prompt: string, options: Record<string, unknown>) => Promise<Array<{ generated_text?: string }>>) & { dispose?: () => Promise<void> };
+type Generator = ((prompt: string, options: Record<string, unknown>) => Promise<unknown>) & { dispose?: () => Promise<void> };
 const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
 const SYSTEM_PROMPT = 'أنت صقر، مساعد شخصي عربي عملي وواضح. شعارك: صقر واحد، عقل شامل، وإنت صاحب القرار. أجب بالعربية ما لم يطلب المستخدم غير ذلك. كن صريحاً بشأن حدود معرفتك ولا تختلق معلومات أو مصادر. لا تدّع تنفيذ أفعال خارجية. لا تتخذ قرارات مهمة نيابة عن المستخدم ولا ترسل رسائل أو تنفذ معاملات أو حجوزات أو مشتريات دون موافقة صريحة. هذا نموذج محلي صغير وقد تكون قدراته محدودة.';
 
@@ -75,6 +75,8 @@ export default function Home() {
       const { pipeline, env } = await import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
       env.allowLocalModels = false;
       env.useBrowserCache = true;
+      // Force single-threaded WASM for better compatibility with mobile browsers.
+      if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1;
       const generator = await pipeline('text-generation', MODEL_ID, {
         device: 'wasm',
         dtype: 'q4',
@@ -122,12 +124,14 @@ export default function Home() {
         temperature: 0.7,
         return_full_text: false,
       });
-      const answer = String(result?.[0]?.generated_text ?? '').trim() || 'لم أتمكن من تكوين إجابة. حاول بصياغة أقصر.';
+      const first = Array.isArray(result) ? result[0] : result;
+      const rawAnswer = typeof first === 'string' ? first : (first && typeof first === 'object' && 'generated_text' in first ? (first as { generated_text?: unknown }).generated_text : '');
+      const answer = String(rawAnswer ?? '').trim() || 'وصلت نتيجة فارغة من النموذج المحلي. حاول بسؤال أقصر أو أعد تجهيز النموذج.';
       setMessages((old) => old.map((m, i) => i === old.length - 1 ? { ...m, content: answer } : m));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       setMessages((old) => old.map((m, i) => i === old.length - 1 ? { ...m, content: 'تعذر إكمال الرد: ' + reason } : m));
-      setModelProgress('حدث خطأ أثناء التوليد. يمكنك إعادة تحميل الصفحة وإعادة تجهيز النموذج إذا لزم.');
+      setModelProgress('تعذر توليد الرد من النموذج المحلي. لم يتم إرسال رسالتك إلى خادم خارجي. جرّب سؤالاً أقصر؛ وإذا تكرر الخطأ أعد تحميل الصفحة ثم جهّز النموذج من جديد.');
     } finally { setChatBusy(false); }
   }
 
