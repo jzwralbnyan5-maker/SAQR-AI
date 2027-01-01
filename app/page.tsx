@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { pipeline, env } from '@huggingface/transformers';
 
 type Task = { id: string; text: string; done: boolean };
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
@@ -71,7 +72,6 @@ export default function Home() {
     setModelStatus('loading');
     setModelProgress('جارٍ تحميل محرك CPU المحلي. اترك الصفحة مفتوحة؛ التنزيل الأول قد يصل إلى نحو 800 ميجابايت حسب ملفات النموذج.');
     try {
-      const { pipeline, env } = await import('@huggingface/transformers/dist/transformers.web.js');
       env.allowLocalModels = false;
       env.useBrowserCache = true;
       const generator = await pipeline('text-generation', MODEL_ID, {
