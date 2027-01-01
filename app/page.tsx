@@ -71,6 +71,7 @@ export default function Home() {
     setModelStatus('loading');
     setModelProgress('جارٍ تحميل محرك CPU المحلي. اترك الصفحة مفتوحة؛ التنزيل الأول قد يصل إلى نحو 800 ميجابايت حسب ملفات النموذج.');
     try {
+      // @ts-ignore -- runtime browser ESM URL is intentionally loaded only after user action
       const { pipeline, env } = await import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
       env.allowLocalModels = false;
       env.useBrowserCache = true;
