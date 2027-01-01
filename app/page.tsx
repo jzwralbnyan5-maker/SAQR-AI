@@ -71,7 +71,7 @@ export default function Home() {
     setModelStatus('loading');
     setModelProgress('جارٍ تحميل محرك CPU المحلي. اترك الصفحة مفتوحة؛ التنزيل الأول قد يصل إلى نحو 800 ميجابايت حسب ملفات النموذج.');
     try {
-      const { pipeline, env } = await import('@huggingface/transformers');
+      const { pipeline, env } = await import('@huggingface/transformers/dist/transformers.web.js');
       env.allowLocalModels = false;
       env.useBrowserCache = true;
       const generator = await pipeline('text-generation', MODEL_ID, {
